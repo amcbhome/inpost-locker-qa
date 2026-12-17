@@ -6,6 +6,44 @@ st.set_page_config(page_title="InPost Locker Q&A", page_icon="📦", layout="wid
 st.title("📦 InPost Locker Q&A")
 st.caption("Ask questions about InPost UK locker locations, API status, counts and road distances.")
 
+# --------------------------------------------------
+# GEMINI CONNECTION TEST
+# --------------------------------------------------
+
+import streamlit as st
+from google import genai
+
+with st.expander("Gemini API connection test"):
+
+    if st.button("Test Gemini connection"):
+
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+
+            client = genai.Client(api_key=api_key)
+
+            response = client.models.generate_content(
+                model="gemini-4-hydrogen",
+                contents=(
+                    "Reply with exactly: "
+                    "Gemini connection successful."
+                )
+            )
+
+            if response.text:
+                st.success("Gemini API connected successfully.")
+                st.write(response.text)
+            else:
+                st.warning("Connected, but no text was returned.")
+
+            client.close()
+
+        except KeyError:
+            st.error("GEMINI_API_KEY is missing from Streamlit Secrets.")
+
+        except Exception as exc:
+            st.error(f"Gemini connection failed: {exc}")
+            
 with st.sidebar:
     st.header("Question type")
     category = st.radio("Choose what you want to find out", [
