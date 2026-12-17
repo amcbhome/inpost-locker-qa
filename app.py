@@ -33,9 +33,14 @@ st.markdown("""
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
     .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.3; padding-top:.15rem;color:white;}
     .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;color:white;}
-    .st-key-inpost_header [data-testid="stPopover"] > button {background:rgba(255,255,255,.16); color:white;
-        border:1px solid rgba(255,255,255,.42); border-radius:999px; min-height:2.2rem; padding:.25rem .7rem;}
-    .st-key-inpost_header [data-testid="stPopover"] > button:hover {background:rgba(255,255,255,.25);color:white;border-color:white;}
+    .st-key-about_corner {position:fixed; right:max(calc((100vw - 760px)/2), .8rem); bottom:5.8rem;
+        z-index:1101; width:auto !important; background:transparent !important; padding:0 !important;}
+    .st-key-about_corner [data-testid="stPopover"] > button {
+        background:#087f78 !important; color:white !important; border:1px solid #087f78 !important;
+        border-radius:999px !important; min-height:2.35rem; padding:.35rem 1rem;
+        box-shadow:0 3px 12px rgba(8,127,120,.22);}
+    .st-key-about_corner [data-testid="stPopover"] > button:hover {
+        background:#066a64 !important; color:white !important; border-color:#066a64 !important;}
     .welcome-card {background:linear-gradient(120deg,#f1ecff,#e7f8f5);
         border:1px solid #ddd1ff;border-radius:16px;padding:.75rem .95rem;margin:.35rem 0 .55rem;}
     .bot-dot {display:inline-flex;width:40px;height:40px;border-radius:50%;background:#6b42c8;
@@ -56,40 +61,15 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 with st.container(key="inpost_header"):
-    header_title, header_about = st.columns([5, 1], vertical_alignment="center")
-    with header_title:
-        st.markdown("""
-        <div style="display:flex;align-items:center;gap:.75rem;">
-          <div style="font-size:2rem;">📦</div>
-          <div>
-            <div class="inpost-brand">InPost Assistant</div>
-            <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-    with header_about:
-        with st.popover("About", use_container_width=True):
-            if st.button("＋ New chat", use_container_width=True):
-                st.session_state.chat_messages = []
-                st.session_state.pending_follow_up = None
-                st.rerun()
-            if st.button("↻ Refresh data", use_container_width=True):
-                load_machines.clear()
-                st.success("Fresh InPost data will be loaded on your next question.")
-            st.markdown("**What you can ask**")
-            st.markdown(
-                "- How many lockers are in a town?\\n"
-                "- Where are lockers located?\\n"
-                "- Find lockers at a particular retailer.\\n"
-                "- Compare locker counts between towns.\\n"
-                "- Check a locker's operational status.\\n"
-                "- Find nearby lockers using your location or postcode.\\n"
-                "- Get walking or driving directions."
-            )
-            if st.button("Find lockers near me", use_container_width=True):
-                st.session_state.show_location_search = True
-                st.rerun()
-            st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
+    st.markdown("""
+    <div style="display:flex;align-items:center;gap:.75rem;">
+      <div style="font-size:2rem;">📦</div>
+      <div>
+        <div class="inpost-brand">InPost Assistant</div>
+        <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 for key, default in {
@@ -357,4 +337,26 @@ if query:
                 st.caption("Please try again. Temporary Gemini availability errors can usually be resolved by retrying.")
                 st.session_state.chat_messages.append({"role": "assistant", "content": friendly})
 
-st.markdown('<div class="small-muted" style="text-align:center;padding-top:1rem;">InPost Assistant · Live InPost UK API</div>', unsafe_allow_html=True)
+with st.container(key="about_corner"):
+    with st.popover("About"):
+        if st.button("＋ New chat", use_container_width=True):
+            st.session_state.chat_messages = []
+            st.session_state.pending_follow_up = None
+            st.rerun()
+        if st.button("↻ Refresh data", use_container_width=True):
+            load_machines.clear()
+            st.success("Fresh InPost data will be loaded on your next question.")
+        st.markdown("**What you can ask**")
+        st.markdown(
+            "- How many lockers are in a town?\\n"
+            "- Where are lockers located?\\n"
+            "- Find lockers at a particular retailer.\\n"
+            "- Compare locker counts between towns.\\n"
+            "- Check a locker's operational status.\\n"
+            "- Find nearby lockers using your location or postcode.\\n"
+            "- Get walking or driving directions."
+        )
+        if st.button("Find lockers near me", use_container_width=True):
+            st.session_state.show_location_search = True
+            st.rerun()
+        st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
