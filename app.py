@@ -29,9 +29,9 @@ st.markdown("""
     [data-testid="stChatInput"] textarea {border-radius: 22px;}
     [data-testid="stBottomBlockContainer"] {position: fixed; bottom: 0; z-index: 1000; width: 100%; background: var(--background-color); padding: .4rem max(calc((100vw - 760px)/2), .65rem) .55rem;}
     .st-key-inpost_header {position:relative; z-index:5; margin-top:.65rem; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
-        color:white; padding:1.15rem 1.05rem .95rem; border-radius:16px; margin-bottom:.45rem;
+        color:white; padding:1rem 1.05rem; border-radius:16px; margin-bottom:.45rem;
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
-    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.3; padding-top:.15rem;color:white;}
+    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.2; padding:0;color:white;}
     .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;color:white;}
     .st-key-about_corner {position:fixed; right:max(calc((100vw - 760px)/2), .8rem); bottom:5.8rem;
         z-index:1101; width:auto !important; background:transparent !important; padding:0 !important;}
@@ -55,7 +55,7 @@ st.markdown("""
     div[data-testid="stExpander"] {border:0;}
     @media (max-width: 640px) {
         .block-container {padding-left:.65rem;padding-right:.65rem;padding-top:max(1.5rem, env(safe-area-inset-top)) !important;}
-        .st-key-inpost_header {border-radius:12px;padding:.95rem .75rem .8rem;margin-top:.25rem;}
+        .st-key-inpost_header {border-radius:12px;padding:.9rem .85rem;margin-top:.25rem;}
     }
 </style>
 """, unsafe_allow_html=True)
