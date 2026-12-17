@@ -77,7 +77,7 @@ for key, default in {
 # Optional location tools are kept separate from the main conversation.
 with st.expander("📍 Find lockers near me", expanded=st.session_state.pop("open_location_panel", False)):
     st.write("Share your device location or enter a UK postcode to find nearby lockers.")
-    location_result = streamlit_geolocation(key="inpost_browser_location")
+    location_result = streamlit_geolocation()
     if isinstance(location_result, dict):
         latitude = location_result.get("latitude")
         longitude = location_result.get("longitude")
