@@ -339,24 +339,45 @@ if query:
 
 with st.container(key="about_corner"):
     with st.popover("About"):
+        st.markdown("### Live InPost UK API")
+        st.markdown(
+            "This assistant queries InPost's UK public locker-machine API. "
+            "It retrieves locker records and answers questions using the latest data available to the app."
+        )
+        st.markdown("**API endpoint**")
+        st.code("https://api-uk.easypack24.net/v4/machines", language="text")
+        st.markdown(
+            "**Request:** HTTP GET\\n"
+            "**Format:** JSON\\n"
+            "**API version:** v4 — machines endpoint"
+        )
+        st.markdown("**What the API provides**")
+        st.markdown(
+            "- Locker ID and name\\n"
+            "- Street, building number, town/city and postcode\\n"
+            "- Latitude and longitude, where supplied\\n"
+            "- Operational status, where supplied\\n"
+            "- Location type, machine type and available functions"
+        )
+        st.markdown("**How the data is queried**")
+        st.markdown(
+            "The app downloads the machine records, follows the API's next-page links, "
+            "and removes duplicate records using the locker ID. The response is cached for "
+            "15 minutes; use Refresh data to clear that cache before your next question. "
+            "Your question is interpreted by Gemini into search filters, then those filters "
+            "are applied to the downloaded InPost records."
+        )
+        st.markdown("**Important limitations**")
+        st.caption(
+            "This is a locker-location and machine-information API, not parcel tracking. "
+            "The assistant can only report fields returned by InPost; a missing status, address "
+            "or location is not inferred. Retailer names may not be identified for every locker."
+        )
+        st.divider()
+        if st.button("↻ Refresh API data", use_container_width=True):
+            load_machines.clear()
+            st.success("API cache cleared. Fresh data will be requested on your next question.")
         if st.button("＋ New chat", use_container_width=True):
             st.session_state.chat_messages = []
             st.session_state.pending_follow_up = None
             st.rerun()
-        if st.button("↻ Refresh data", use_container_width=True):
-            load_machines.clear()
-            st.success("Fresh InPost data will be loaded on your next question.")
-        st.markdown("**What you can ask**")
-        st.markdown(
-            "- How many lockers are in a town?\\n"
-            "- Where are lockers located?\\n"
-            "- Find lockers at a particular retailer.\\n"
-            "- Compare locker counts between towns.\\n"
-            "- Check a locker's operational status.\\n"
-            "- Find nearby lockers using your location or postcode.\\n"
-            "- Get walking or driving directions."
-        )
-        if st.button("Find lockers near me", use_container_width=True):
-            st.session_state.show_location_search = True
-            st.rerun()
-        st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
