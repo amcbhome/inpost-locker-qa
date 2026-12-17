@@ -75,7 +75,7 @@ for key, default in {
         st.session_state[key] = default
 
 # Optional location tools are kept separate from the main conversation.
-with st.expander("📍 Find lockers near me", expanded=False):
+with st.expander("📍 Find lockers near me", expanded=st.session_state.pop("open_location_panel", False)):
     st.write("Share your device location or enter a UK postcode to find nearby lockers.")
     location_result = streamlit_geolocation(key="inpost_browser_location")
     if isinstance(location_result, dict):
@@ -181,12 +181,10 @@ if not st.session_state.chat_messages:
             with col:
                 if st.button(prompt, use_container_width=True, key=f"suggestion_{row_start}_{prompt}"):
                     if prompt == "Find lockers near me.":
-                        st.session_state.location_panel_hint = True
+                        st.session_state.open_location_panel = True
                     else:
                         st.session_state.pending_prompt = prompt
                     st.rerun()
-    if st.session_state.pop("location_panel_hint", False):
-        st.info("Open ‘Find lockers near me’ above to share your location or enter a postcode.")
 
 # Replay the conversation in a compact chat layout.
 for index, message in enumerate(st.session_state.chat_messages):
