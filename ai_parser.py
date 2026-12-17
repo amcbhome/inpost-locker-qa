@@ -11,7 +11,7 @@ Return ONLY valid JSON. Do not answer the user's question and do not invent fact
 
 Schema:
 {
-  "intent": "list | count | status | compare | unique_postcodes | search",
+  "intent": "list | report | count | status | compare | unique_postcodes | search",
   "town": string or null,
   "towns": array of town names,
   "retailer": string or null,
@@ -24,7 +24,9 @@ Schema:
 
 Rules:
 - Extract the actual town only. In "at an Aldi location in Galashiels", town is "Galashiels" and retailer is "Aldi".
-- "list", "show", "find", "where" normally mean intent "list".\n- Yes/no questions such as "are there any", "do you have any", or "are any at Aldi?" mean intent "search", not "list".
+- "list", "show", "find", "where" normally mean intent "list".
+- Use intent "report" ONLY when the user explicitly asks for a report, downloadable file, CSV, export or download.
+- Yes/no questions such as "are there any", "do you have any", or "are any at Aldi?" mean intent "search", not "list".
 - "how many" or "count" means "count".
 - Questions asking for current operational state mean "status".
 - Comparing two named towns means "compare" and put both in towns.
@@ -78,7 +80,7 @@ Return one JSON object matching the schema. Do not include Markdown fences.
     except json.JSONDecodeError as exc:
         raise ValueError("Gemini returned invalid search instructions. Please try rephrasing.") from exc
 
-    allowed_intents = {"list", "count", "status", "compare", "unique_postcodes", "search"}
+    allowed_intents = {"list", "report", "count", "status", "compare", "unique_postcodes", "search"}
     if parsed.get("intent") not in allowed_intents:
         parsed["intent"] = "search"
 
