@@ -25,10 +25,11 @@ st.markdown("""
     [data-testid="stChatInput"] textarea {border-radius: 22px;}
     [data-testid="stBottomBlockContainer"] {position: fixed; bottom: 0; z-index: 1000; width: 100%; background: var(--background-color); padding: .4rem max(calc((100vw - 760px)/2), .65rem) .55rem;}
     .inpost-header {position: relative; z-index: 1; margin-top:.65rem; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
-        color:white;padding:.85rem 1.1rem;border-radius:16px;margin-bottom:.45rem;
+        color:white;padding:1.5rem 1.1rem 1.25rem !important; min-height:118px; box-sizing:border-box;
+        border-radius:16px;margin-bottom:.45rem; overflow:visible;
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
-    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;}
-    .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.12rem;}
+    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.3; padding-top:.15rem;}
+    .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;}
     .welcome-card {background:linear-gradient(120deg,#f1ecff,#e7f8f5);
         border:1px solid #ddd1ff;border-radius:16px;padding:.75rem .95rem;margin:.35rem 0 .55rem;}
     .bot-dot {display:inline-flex;width:40px;height:40px;border-radius:50%;background:#6b42c8;
@@ -43,7 +44,7 @@ st.markdown("""
     div[data-testid="stExpander"] {border:0;}
     @media (max-width: 640px) {
         .block-container {padding-left:.65rem;padding-right:.65rem;padding-top:.85rem;}
-        .inpost-header {border-radius:12px;padding:.75rem .85rem;}
+        .inpost-header {border-radius:12px;padding:1.45rem .85rem 1.2rem !important;min-height:118px;}
     }
 </style>
 """, unsafe_allow_html=True)
