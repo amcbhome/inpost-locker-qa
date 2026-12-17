@@ -202,33 +202,54 @@ if query:
                     "yes", "yes please", "yeah", "yep", "sure", "certainly",
                     "please", "go ahead", "that would be helpful", "address",
                     "the address", "full address", "full addresses", "show address",
-                    "show me the address", "what is the address", "where is it"
+                    "show me the address", "what is the address", "where is it",
+                    "status", "locker status", "operational status", "yes status",
+                    "yes please status", "is it operational", "is it working"
                 }
                 no_replies = {"no", "no thanks", "no thank you", "nope", "not now", "that's fine"}
 
                 if st.session_state.pending_follow_up and normalised_reply in yes_replies:
-                    records = st.session_state.pending_follow_up.get("records", [])
-                    lines = []
-                    for record in records:
-                        parts = [
-                            record.get("Name", ""),
-                            record.get("Street", ""),
-                            record.get("Building", ""),
-                            record.get("Town_City", ""),
-                            record.get("Postcode", ""),
-                        ]
-                        address = ", ".join(str(part).strip() for part in parts if str(part).strip())
-                        if address:
-                            lines.append(address)
-                    message = "Of course. " + (
-                        "The address is: " + "; ".join(lines)
-                        if len(lines) == 1
-                        else "Here are the addresses: " + "; ".join(lines)
-                        if lines
-                        else "The API doesn't provide full address details for these records."
-                    )
-                    answer = {"message": message}
-                    st.session_state.pending_follow_up = None
+                    pending = st.session_state.pending_follow_up
+                    records = pending.get("records", [])
+
+                    if pending.get("type") == "operational_status":
+                        status_lines = []
+                        for record in records:
+                            name = str(record.get("Name") or "This locker").strip()
+                            locker_status = str(record.get("Status") or "").strip()
+                            if locker_status and locker_status.lower() != "nan":
+                                status_lines.append(f"{name}: {locker_status}")
+                            else:
+                                status_lines.append(f"{name}: the InPost API does not provide a status.")
+                        message = "According to the InPost API, " + "; ".join(status_lines)
+                        answer = {"message": message}
+                        st.session_state.pending_follow_up = None
+                    else:
+                        lines = []
+                        for record in records:
+                            parts = [
+                                record.get("Name", ""),
+                                record.get("Street", ""),
+                                record.get("Building", ""),
+                                record.get("Town_City", ""),
+                                record.get("Postcode", ""),
+                            ]
+                            address = ", ".join(str(part).strip() for part in parts if str(part).strip())
+                            if address:
+                                lines.append(address)
+                        message = "Of course. " + (
+                            "The address is: " + "; ".join(lines)
+                            if len(lines) == 1
+                            else "Here are the addresses: " + "; ".join(lines)
+                            if lines
+                            else "The API doesn't provide full address details for these records."
+                        )
+                        answer = {
+                            "message": message + " Would you also like to know the operational status?",
+                            "follow_up": "operational_status",
+                            "follow_up_data": records,
+                        }
+                        st.session_state.pending_follow_up = None
                 elif st.session_state.pending_follow_up and normalised_reply in no_replies:
                     answer = {"message": "No problem. What else would you like to know?"}
                     st.session_state.pending_follow_up = None
