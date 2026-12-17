@@ -40,6 +40,7 @@ with st.sidebar:
     st.subheader("Conversation")
     if st.button("＋ New chat", use_container_width=True):
         st.session_state.chat_messages = []
+        st.session_state.pending_follow_up = None
         st.rerun()
     if st.button("↻ Refresh InPost data", use_container_width=True):
         load_machines.clear()
@@ -53,6 +54,8 @@ with st.sidebar:
 
 if "chat_messages" not in st.session_state:
     st.session_state.chat_messages = []
+if "pending_follow_up" not in st.session_state:
+    st.session_state.pending_follow_up = None
 
 # ---------- Suggested starting prompts ----------
 if not st.session_state.chat_messages:
@@ -106,9 +109,41 @@ if query:
     with st.chat_message("assistant", avatar="📦"):
         with st.spinner("Checking InPost data…"):
             try:
-                frame = machines_to_frame(load_machines())
-                instruction = parse_question(query, context=context)
-                answer = answer_with_instructions(frame, instruction)
+                normalised_reply = query.strip().casefold().strip(" .!?")
+                yes_replies = {"yes", "yes please", "yeah", "yep", "sure", "certainly", "please", "go ahead", "that would be helpful"}
+                no_replies = {"no", "no thanks", "no thank you", "nope", "not now", "that's fine"}
+
+                if st.session_state.pending_follow_up and normalised_reply in yes_replies:
+                    records = st.session_state.pending_follow_up.get("records", [])
+                    lines = []
+                    for record in records:
+                        parts = [
+                            record.get("Name", ""),
+                            record.get("Street", ""),
+                            record.get("Building", ""),
+                            record.get("Town_City", ""),
+                            record.get("Postcode", ""),
+                        ]
+                        address = ", ".join(str(part).strip() for part in parts if str(part).strip())
+                        if address:
+                            lines.append(f"- {address}")
+                    message = "Of course. Here are the full addresses:\\n" + ("\\n".join(lines) if lines else "The API doesn't provide full address details for these records.")
+                    answer = {"message": message}
+                    st.session_state.pending_follow_up = None
+                elif st.session_state.pending_follow_up and normalised_reply in no_replies:
+                    answer = {"message": "No problem. What else would you like to know?"}
+                    st.session_state.pending_follow_up = None
+                else:
+                    st.session_state.pending_follow_up = None
+                    frame = machines_to_frame(load_machines())
+                    instruction = parse_question(query, context=context)
+                    answer = answer_with_instructions(frame, instruction)
+
+                if answer.get("follow_up"):
+                    st.session_state.pending_follow_up = {
+                        "type": answer["follow_up"],
+                        "records": answer.get("follow_up_data", []),
+                    }
 
                 st.markdown(answer.get("message", "I couldn't find an answer in the available InPost records."))
                 metric = answer.get("metric")
