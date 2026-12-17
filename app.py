@@ -137,6 +137,18 @@ with st.expander("📍 Find lockers near me", expanded=False):
                         st.link_button("Walking directions", walk_url, use_container_width=True)
                     with drive_col:
                         st.link_button("Driving directions", drive_url, use_container_width=True)
+
+                    st.write("Would you also like to know the operational status of this locker?")
+                    if st.button(
+                        "Yes, show operational status",
+                        key=f"nearby_status_{locker.get('Locker_ID', index)}",
+                    ):
+                        locker_status = str(locker.get("Status") or "").strip()
+                        if locker_status and locker_status.lower() != "nan":
+                            st.info(f"According to the InPost API, the status of {name} is: {locker_status}.")
+                        else:
+                            st.info(f"The InPost API does not provide an operational status for {name}.")
+
                 st.caption(
                     "Distances are straight-line estimates, not road or walking distances. "
                     "Open a route in Google Maps for the actual route, distance and estimated journey time. "
