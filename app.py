@@ -66,16 +66,30 @@ for key, default in {
         st.session_state[key] = default
 
 
-action_left, action_right = st.columns(2)
+action_left, action_middle, action_right = st.columns([1, 1, 1])
 with action_left:
     if st.button("＋ New chat", use_container_width=True):
         st.session_state.chat_messages = []
         st.session_state.pending_follow_up = None
         st.rerun()
-with action_right:
+with action_middle:
     if st.button("↻ Refresh data", use_container_width=True):
         load_machines.clear()
         st.success("Fresh InPost data will be loaded on your next question.")
+with action_right:
+    with st.popover("About", use_container_width=True):
+        st.markdown("**What you can ask**")
+        st.markdown(
+            "- How many lockers are in a town?\n"
+            "- Where are lockers located?\n"
+            "- Find lockers at a particular retailer.\n"
+            "- Compare locker counts between towns.\n"
+            "- Check a locker's operational status.\n"
+            "- Find nearby lockers using your location or postcode.\n"
+            "- Get walking or driving directions."
+        )
+        st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
+
 
 
 # Location tools are visible on the page; no hidden or sliding panel.
@@ -177,28 +191,15 @@ else:
 if not st.session_state.chat_messages:
     st.markdown("""
     <div class="welcome-card">
-      <div style="display:flex;align-items:center;">
+      <div style="display:flex;align-items:center;gap:.8rem;">
         <span class="bot-dot">🤖</span>
-        <div><strong>How can I help you today?</strong><div class="small-muted">Ask me a question or choose a suggestion below.</div></div>
+        <div>
+          <div style="font-size:1.15rem;font-weight:750;">How can I help you today?</div>
+          <div class="small-muted">Ask me anything about InPost lockers.</div>
+        </div>
       </div>
     </div>
     """, unsafe_allow_html=True)
-    suggestions = [
-        "How many lockers are in Kirkcaldy?",
-        "Find lockers near me.",
-        "Check a locker’s operational status.",
-        "Find lockers at Aldi in Galashiels.",
-    ]
-    for row_start in (0, 2):
-        left, right = st.columns(2)
-        for col, prompt in zip((left, right), suggestions[row_start:row_start + 2]):
-            with col:
-                if st.button(prompt, use_container_width=True, key=f"suggestion_{row_start}_{prompt}"):
-                    if prompt == "Find lockers near me.":
-                        st.session_state.pending_prompt = "Find lockers near me."
-                    else:
-                        st.session_state.pending_prompt = prompt
-                    st.rerun()
 
 # Replay the conversation in a compact chat layout.
 for index, message in enumerate(st.session_state.chat_messages):
