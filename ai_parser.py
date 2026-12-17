@@ -3,15 +3,13 @@ import re
 import streamlit as st
 from google import genai
 
-# Flash-Lite is Google's lower-latency, cost-sensitive model for lightweight
-# tasks such as converting a question into structured search filters.
 MODEL_NAME = "gemini-3.5-flash-lite"
 
 SYSTEM_INSTRUCTIONS = """
-You convert questions about InPost parcel lockers into search instructions.
+You convert conversational questions about InPost parcel lockers into search instructions.
 Return ONLY valid JSON. Do not answer the user's question and do not invent facts.
 
-Use this schema:
+Schema:
 {
   "intent": "list | count | status | compare | unique_postcodes | search",
   "town": string or null,
@@ -31,7 +29,11 @@ Rules:
 - Questions asking for current operational state mean "status".
 - Comparing two named towns means "compare" and put both in towns.
 - Asking how many different postcodes means "unique_postcodes".
-- Never infer a town, retailer, locker ID or status that the user did not specify.
+- Resolve follow-up references such as "there", "them", "what about Aldi?" and "list them" using the conversation context.
+- Carry forward a town or other filter only when the new message clearly refers to the previous search.
+- If the user changes the retailer but keeps the town, retain the town and replace the retailer.
+- If the user changes the town, retain the retailer only when the follow-up clearly asks for the same type of search.
+- Never invent a town, retailer, locker ID or status.
 - If the user asks about a retailer, put its brand in retailer, not keywords.
 - Use an empty array for towns or keywords when none apply.
 - Return null for unknown scalar fields.
@@ -45,15 +47,17 @@ def _client():
     return genai.Client(api_key=key)
 
 
-def parse_question(question: str, category: str = "") -> dict:
-    """Use Gemini to translate a natural-language question into search filters."""
+def parse_question(question: str, category: str = "", context: str = "") -> dict:
+    """Translate a chat message and recent conversation into structured filters."""
     if not question or not question.strip():
         raise ValueError("Please enter a question.")
 
     prompt = f"""{SYSTEM_INSTRUCTIONS}
 
-Selected application category: {category or "not specified"}
-User question: {question}
+Recent conversation:
+{context or "No previous conversation."}
+
+Latest user message: {question}
 
 Return one JSON object matching the schema. Do not include Markdown fences.
 """
@@ -72,20 +76,18 @@ Return one JSON object matching the schema. Do not include Markdown fences.
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ValueError("Gemini returned an invalid search instruction. Please rephrase the question.") from exc
+        raise ValueError("Gemini returned invalid search instructions. Please try rephrasing.") from exc
 
     allowed_intents = {"list", "count", "status", "compare", "unique_postcodes", "search"}
     if parsed.get("intent") not in allowed_intents:
         parsed["intent"] = "search"
 
-    parsed.setdefault("town", None)
-    parsed.setdefault("towns", [])
-    parsed.setdefault("retailer", None)
-    parsed.setdefault("street", None)
-    parsed.setdefault("postcode", None)
-    parsed.setdefault("locker_id", None)
-    parsed.setdefault("status", None)
-    parsed.setdefault("keywords", [])
+    defaults = {
+        "town": None, "towns": [], "retailer": None, "street": None,
+        "postcode": None, "locker_id": None, "status": None, "keywords": []
+    }
+    for key, default in defaults.items():
+        parsed.setdefault(key, default)
 
     if not isinstance(parsed["towns"], list):
         parsed["towns"] = []
