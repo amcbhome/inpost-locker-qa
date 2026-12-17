@@ -18,7 +18,7 @@ st.markdown("""
     [data-testid="stChatMessage"] {border: 0; border-radius: 18px; padding: .35rem .25rem; margin-bottom: .45rem;}
     [data-testid="stChatInput"] {padding-top: .35rem;}
     [data-testid="stChatInput"] textarea {border-radius: 22px;}
-    [data-testid="stChatInputContainer"] {position: sticky; bottom: 0; z-index: 1000; background: var(--background-color); padding: .45rem 0 .35rem;}
+    [data-testid="stBottomBlockContainer"] {position: fixed; bottom: 0; z-index: 1000; width: 100%; background: var(--background-color); padding: .4rem max(calc((100vw - 760px)/2), .65rem) .55rem;}
     .inpost-header {position: sticky; top: 0; z-index: 1001; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
         color:white;padding:.85rem 1.1rem;border-radius:16px;margin-bottom:.45rem;
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
