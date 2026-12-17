@@ -66,7 +66,6 @@ with st.container(key="inpost_header"):
       <div style="font-size:2rem;">📦</div>
       <div>
         <div class="inpost-brand">InPost Assistant</div>
-        <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
