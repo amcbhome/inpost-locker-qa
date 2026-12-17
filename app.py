@@ -28,12 +28,14 @@ st.markdown("""
     [data-testid="stChatInput"] {padding-top: .35rem;}
     [data-testid="stChatInput"] textarea {border-radius: 22px;}
     [data-testid="stBottomBlockContainer"] {position: fixed; bottom: 0; z-index: 1000; width: 100%; background: var(--background-color); padding: .4rem max(calc((100vw - 760px)/2), .65rem) .55rem;}
-    .inpost-header {position: relative; z-index: 1; margin-top:.65rem; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
-        color:white;padding:1.5rem 1.1rem 1.25rem !important; min-height:118px; box-sizing:border-box;
-        border-radius:16px;margin-bottom:.45rem; overflow:visible;
+    .st-key-inpost_header {position:relative; z-index:5; margin-top:.65rem; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
+        color:white; padding:1.15rem 1.05rem .95rem; border-radius:16px; margin-bottom:.45rem;
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
-    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.3; padding-top:.15rem;}
-    .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;}
+    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.3; padding-top:.15rem;color:white;}
+    .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;color:white;}
+    .st-key-inpost_header [data-testid="stPopover"] > button {background:rgba(255,255,255,.16); color:white;
+        border:1px solid rgba(255,255,255,.42); border-radius:999px; min-height:2.2rem; padding:.25rem .7rem;}
+    .st-key-inpost_header [data-testid="stPopover"] > button:hover {background:rgba(255,255,255,.25);color:white;border-color:white;}
     .welcome-card {background:linear-gradient(120deg,#f1ecff,#e7f8f5);
         border:1px solid #ddd1ff;border-radius:16px;padding:.75rem .95rem;margin:.35rem 0 .55rem;}
     .bot-dot {display:inline-flex;width:40px;height:40px;border-radius:50%;background:#6b42c8;
@@ -48,23 +50,46 @@ st.markdown("""
     div[data-testid="stExpander"] {border:0;}
     @media (max-width: 640px) {
         .block-container {padding-left:.65rem;padding-right:.65rem;padding-top:max(1.5rem, env(safe-area-inset-top)) !important;}
-        .inpost-header {border-radius:12px;padding:1.6rem .85rem 1.3rem !important;min-height:124px; margin-top:.25rem;}
+        .st-key-inpost_header {border-radius:12px;padding:.95rem .75rem .8rem;margin-top:.25rem;}
     }
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("""
-<div class="inpost-header">
-  <div style="display:flex;align-items:center;gap:.75rem;">
-    <div style="font-size:2rem;">📦</div>
-    <div>
-      <div class="inpost-brand">InPost Assistant</div>
-      <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
-    </div>
-    <div style="margin-left:auto;font-size:1.5rem;">✦</div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+with st.container(key="inpost_header"):
+    header_title, header_about = st.columns([5, 1], vertical_alignment="center")
+    with header_title:
+        st.markdown("""
+        <div style="display:flex;align-items:center;gap:.75rem;">
+          <div style="font-size:2rem;">📦</div>
+          <div>
+            <div class="inpost-brand">InPost Assistant</div>
+            <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+    with header_about:
+        with st.popover("About", use_container_width=True):
+            if st.button("＋ New chat", use_container_width=True):
+                st.session_state.chat_messages = []
+                st.session_state.pending_follow_up = None
+                st.rerun()
+            if st.button("↻ Refresh data", use_container_width=True):
+                load_machines.clear()
+                st.success("Fresh InPost data will be loaded on your next question.")
+            st.markdown("**What you can ask**")
+            st.markdown(
+                "- How many lockers are in a town?\\n"
+                "- Where are lockers located?\\n"
+                "- Find lockers at a particular retailer.\\n"
+                "- Compare locker counts between towns.\\n"
+                "- Check a locker's operational status.\\n"
+                "- Find nearby lockers using your location or postcode.\\n"
+                "- Get walking or driving directions."
+            )
+            if st.button("Find lockers near me", use_container_width=True):
+                st.session_state.show_location_search = True
+                st.rerun()
+            st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
 
 
 for key, default in {
@@ -197,29 +222,6 @@ st.markdown("""
       </div>
     </div>
     """, unsafe_allow_html=True)
-
-with st.popover("About & options", use_container_width=True):
-    if st.button("＋ New chat", use_container_width=True):
-        st.session_state.chat_messages = []
-        st.session_state.pending_follow_up = None
-        st.rerun()
-    if st.button("↻ Refresh data", use_container_width=True):
-        load_machines.clear()
-        st.success("Fresh InPost data will be loaded on your next question.")
-    st.markdown("**What you can ask**")
-    st.markdown(
-        "- How many lockers are in a town?\\n"
-        "- Where are lockers located?\\n"
-        "- Find lockers at a particular retailer.\\n"
-        "- Compare locker counts between towns.\\n"
-        "- Check a locker's operational status.\\n"
-        "- Find nearby lockers using your location or postcode.\\n"
-        "- Get walking or driving directions."
-    )
-    if st.button("Find lockers near me", use_container_width=True):
-        st.session_state.show_location_search = True
-        st.rerun()
-    st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
 
 # Replay the conversation in a compact chat layout.
 for index, message in enumerate(st.session_state.chat_messages):
