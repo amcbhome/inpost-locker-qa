@@ -73,8 +73,19 @@ def search_records(frame, instruction):
     return result
 
 
+def _address_follow_up(subset, place):
+    """Return a conversational response and retain matching records for an address follow-up."""
+    address_columns = [column for column in DISPLAY_COLUMNS if column in subset.columns]
+    noun = "locker" if len(subset) == 1 else "lockers"
+    return {
+        "message": f"I found {len(subset)} matching {noun}{' in ' + place if place else ''}. Would you like the full address{'?' if len(subset) == 1 else 'es?'}",
+        "follow_up": "full_addresses",
+        "follow_up_data": subset[address_columns].fillna("").to_dict(orient="records")
+    }
+
+
 def answer_with_instructions(frame, instruction):
-    """Return conversational prose by default; provide records only for explicit list requests."""
+    """Answer conversationally by default; generate a file only on explicit report requests."""
     intent = instruction.get("intent", "search")
     retailer = instruction.get("retailer")
     towns = instruction.get("towns") or []
@@ -138,29 +149,22 @@ def answer_with_instructions(frame, instruction):
             "message": f"I couldn't find any matching locker records for {detail}. The InPost API may not identify every host retailer."
         }
 
-    # A retailer availability question should be answered directly and can offer
-    # an optional address follow-up, even if the model loosely classified it.
-    if retailer and intent != "list":
-        address_columns = [column for column in DISPLAY_COLUMNS if column in subset.columns]
+    if intent == "report":
         return {
-            "message": f"Yes — I found {len(subset)} {retailer} locker record(s){where} in the InPost data. Would you like the full address(es)?",
-            "follow_up": "full_addresses",
-            "follow_up_data": subset[address_columns].fillna("").to_dict(orient="records")
-        }
-
-    if intent == "list":
-        return {
-            "message": f"I found {len(subset)} matching locker record(s){where}. I've prepared the location report for you to download.",
+            "message": f"I found {len(subset)} matching locker records{where}. Your downloadable location report is ready.",
             "data": subset[DISPLAY_COLUMNS].reset_index(drop=True),
             "report_name": "inpost_locker_locations.csv"
         }
 
-    # General questions, including "Are there any at [retailer]?", stay conversational.
-    count = len(subset)
+    # A list request is answered in chat. It never creates a download by itself.
+    if intent == "list":
+        return _address_follow_up(subset, place)
+
+    # Retailer availability questions also offer the address as an optional next step.
     if retailer:
-        return {
-            "message": f"Yes — I found {count} {retailer} locker record(s){where} in the InPost data."
-        }
+        return _address_follow_up(subset, place)
+
+    count = len(subset)
     if count == 1:
         row = subset.iloc[0]
         details = [
@@ -170,4 +174,7 @@ def answer_with_instructions(frame, instruction):
         ]
         detail = ", ".join(value for value in details if value)
         return {"message": f"I found one matching locker{where}{': ' + detail if detail else ''}."}
-    return {"message": f"I found {count} matching locker records{where}. Ask me to list them if you'd like a downloadable location report."}
+
+    return {
+        "message": f"I found {count} matching locker records{where}. Would you like me to give you their addresses?"
+    }
