@@ -3,12 +3,12 @@ import pandas as pd
 SEARCH_COLUMNS = [
     "Name", "Street", "Building", "Town_City", "Province",
     "Postcode", "Locker_ID", "Status", "Location_Type",
-    "Machine_Type", "Functions"
+    "Machine_Type", "Functions", "Search_Text"
 ]
 
 DISPLAY_COLUMNS = [
     "Locker_ID", "Name", "Street", "Building",
-    "Town_City", "Postcode", "Status"
+    "Town_City", "Postcode", "Status", "Location_Type", "Search_Text"
 ]
 
 
