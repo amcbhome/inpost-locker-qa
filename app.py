@@ -109,7 +109,7 @@ if query:
     with st.chat_message("assistant", avatar="📦"):
         with st.spinner("Checking InPost data…"):
             try:
-                normalised_reply = query.strip().casefold().strip(" .!?")
+                normalised_reply = " ".join(query.casefold().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ").split())
                 yes_replies = {"yes", "yes please", "yeah", "yep", "sure", "certainly", "please", "go ahead", "that would be helpful"}
                 no_replies = {"no", "no thanks", "no thank you", "nope", "not now", "that's fine"}
 
