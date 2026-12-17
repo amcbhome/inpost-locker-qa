@@ -24,7 +24,7 @@ Schema:
 
 Rules:
 - Extract the actual town only. In "at an Aldi location in Galashiels", town is "Galashiels" and retailer is "Aldi".
-- "list", "show", "find", "where" normally mean intent "list".
+- "list", "show", "find", "where" normally mean intent "list".\n- Yes/no questions such as "are there any", "do you have any", or "are any at Aldi?" mean intent "search", not "list".
 - "how many" or "count" means "count".
 - Questions asking for current operational state mean "status".
 - Comparing two named towns means "compare" and put both in towns.
