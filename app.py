@@ -14,7 +14,11 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    .block-container {max-width: 760px; padding-top: 1.25rem; padding-bottom: 5.5rem;}
+    /* Remove Streamlit's floating toolbar so it cannot cover the app title on mobile. */
+    header[data-testid="stHeader"] {display:none !important; height:0 !important; min-height:0 !important;}
+    [data-testid="stToolbar"] {display:none !important;}
+    #MainMenu, footer {visibility:hidden !important; height:0 !important;}
+    .block-container {max-width: 760px; padding-top: max(1.5rem, env(safe-area-inset-top)) !important; padding-bottom: 5.5rem;}
     [data-testid="stChatMessage"] {border: 0; border-radius: 18px; padding: .35rem .25rem; margin-bottom: .45rem;}
     [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {flex-direction: row-reverse;}
     [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) [data-testid="stMarkdownContainer"] {
@@ -43,8 +47,8 @@ st.markdown("""
     div.stButton > button {border-radius:12px;min-height:2.55rem;border:1px solid #d7cafa;}
     div[data-testid="stExpander"] {border:0;}
     @media (max-width: 640px) {
-        .block-container {padding-left:.65rem;padding-right:.65rem;padding-top:.85rem;}
-        .inpost-header {border-radius:12px;padding:1.45rem .85rem 1.2rem !important;min-height:118px;}
+        .block-container {padding-left:.65rem;padding-right:.65rem;padding-top:max(1.5rem, env(safe-area-inset-top)) !important;}
+        .inpost-header {border-radius:12px;padding:1.6rem .85rem 1.3rem !important;min-height:124px; margin-top:.25rem;}
     }
 </style>
 """, unsafe_allow_html=True)
