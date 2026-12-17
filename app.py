@@ -14,26 +14,30 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    .block-container {max-width: 780px; padding-top: 1.1rem; padding-bottom: 2.5rem;}
-    [data-testid="stChatMessage"] {border: 1px solid rgba(120,110,180,.13); border-radius: 18px; padding: .9rem 1rem; margin-bottom: .7rem;}
-    [data-testid="stChatInput"] {padding-top: .5rem;}
-    [data-testid="stChatInput"] textarea {border-radius: 24px;}
-    .inpost-header {background: linear-gradient(135deg,#6858e8,#7969ef); color: white;
-        padding: 1.15rem 1.25rem; border-radius: 22px; margin-bottom: 1rem;
-        box-shadow: 0 8px 24px rgba(90,75,190,.16);}
-    .inpost-brand {font-size:1.45rem;font-weight:750;letter-spacing:-.03em;}
-    .inpost-subtitle {font-size:.9rem;opacity:.9;margin-top:.2rem;}
-    .welcome-card {background:rgba(125,112,230,.07);border:1px solid rgba(125,112,230,.15);
-        border-radius:20px;padding:1.1rem 1.2rem;margin:.8rem 0 1rem;}
-    .bot-dot {display:inline-flex;width:42px;height:42px;border-radius:50%;background:white;
-        color:#6c5ce7;align-items:center;justify-content:center;font-size:1.35rem;margin-right:.55rem;}
-    .small-muted {opacity:.65;font-size:.82rem;}
-    div[data-testid="stMetric"] {background:rgba(125,112,230,.07);padding:.8rem;border-radius:14px;}
-    div.stButton > button {border-radius:14px;min-height:2.7rem;border-color:rgba(110,95,210,.22);}
-    div[data-testid="stExpander"] {border:1px solid rgba(120,110,180,.18);border-radius:16px;}
+    .block-container {max-width: 760px; padding-top: 1rem; padding-bottom: 2rem;}
+    [data-testid="stChatMessage"] {border: 1px solid rgba(95,75,190,.13); border-radius: 18px; padding: .85rem 1rem; margin-bottom: .65rem;}
+    [data-testid="stChatInput"] {padding-top: .4rem;}
+    [data-testid="stChatInput"] textarea {border-radius: 22px;}
+    .inpost-header {background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
+        color:white;padding:1rem 1.2rem;border-radius:18px;margin-bottom:.8rem;
+        box-shadow:0 7px 20px rgba(84,38,168,.2);}
+    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;}
+    .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.12rem;}
+    .welcome-card {background:linear-gradient(120deg,#f1ecff,#e7f8f5);
+        border:1px solid #ddd1ff;border-radius:18px;padding:1rem 1.1rem;margin:.7rem 0 .8rem;}
+    .bot-dot {display:inline-flex;width:40px;height:40px;border-radius:50%;background:#6b42c8;
+        color:white;align-items:center;justify-content:center;font-size:1.25rem;margin-right:.55rem;}
+    .small-muted {opacity:.68;font-size:.8rem;}
+    .location-banner {background:linear-gradient(110deg,#087f78,#12a89b);color:white;
+        border-radius:15px;padding:.85rem 1rem;margin:.4rem 0 .65rem;}
+    .distance-pill {display:inline-block;background:#e6f5ef;color:#087f55;padding:.22rem .65rem;
+        border-radius:20px;font-size:.82rem;font-weight:700;}
+    div[data-testid="stMetric"] {background:#f0ebff;padding:.75rem;border-radius:13px;}
+    div.stButton > button {border-radius:12px;min-height:2.55rem;border:1px solid #d7cafa;}
+    div[data-testid="stExpander"] {border:0;}
     @media (max-width: 640px) {
-        .block-container {padding-left: .8rem;padding-right: .8rem;padding-top:.6rem;}
-        .inpost-header {border-radius:16px;padding:1rem;}
+        .block-container {padding-left:.75rem;padding-right:.75rem;padding-top:.55rem;}
+        .inpost-header {border-radius:14px;padding:.9rem;}
     }
 </style>
 """, unsafe_allow_html=True)
@@ -46,24 +50,22 @@ st.markdown("""
       <div class="inpost-brand">InPost Assistant</div>
       <div class="inpost-subtitle">Your guide to parcel lockers across the UK</div>
     </div>
-    <div style="margin-left:auto;font-size:1.35rem;">☰</div>
+    <div style="margin-left:auto;font-size:1.5rem;">✦</div>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
-with st.sidebar:
-    st.subheader("InPost Assistant")
-    if st.button("＋ New conversation", use_container_width=True):
+action_left, action_right = st.columns(2)
+with action_left:
+    if st.button("＋ New chat", use_container_width=True):
         st.session_state.chat_messages = []
         st.session_state.pending_follow_up = None
         st.rerun()
-    if st.button("↻ Refresh InPost data", use_container_width=True):
+with action_right:
+    if st.button("↻ Refresh data", use_container_width=True):
         load_machines.clear()
-        st.success("Fresh API data will be loaded on your next question.")
-    st.divider()
-    st.caption("Live source: InPost UK public machines API")
-    st.caption("Locker status is shown exactly as supplied by InPost.")
-    st.caption("Nearby distances are straight-line estimates. Google Maps calculates the route.")
+        st.success("Fresh InPost data will be loaded on your next question.")
+
 
 for key, default in {
     "chat_messages": [],
@@ -74,9 +76,16 @@ for key, default in {
     if key not in st.session_state:
         st.session_state[key] = default
 
-# Optional location tools are kept separate from the main conversation.
-with st.expander("📍 Find lockers near me", expanded=st.session_state.pop("open_location_panel", False)):
-    st.write("Share your device location or enter a UK postcode to find nearby lockers.")
+# Location tools are visible on the page; no hidden or sliding panel.
+st.markdown("""
+<div class="location-banner">
+  <div style="font-size:1.15rem;font-weight:700;">📍 Find a locker near you</div>
+  <div style="font-size:.88rem;opacity:.9;">Use your device location or enter a UK postcode.</div>
+</div>
+""", unsafe_allow_html=True)
+
+location_col, postcode_col, postcode_button_col = st.columns([1.2, 2, 1])
+with location_col:
     location_result = streamlit_geolocation()
     if isinstance(location_result, dict):
         latitude = location_result.get("latitude")
@@ -84,81 +93,84 @@ with st.expander("📍 Find lockers near me", expanded=st.session_state.pop("ope
         if latitude is not None and longitude is not None:
             st.session_state.user_location = (float(latitude), float(longitude))
             st.session_state.location_source = "device"
+with postcode_col:
+    postcode_value = st.text_input("Postcode", key="inpost_postcode", placeholder="e.g. TD9 9XX", label_visibility="collapsed")
+with postcode_button_col:
+    postcode_submitted = st.button("Use postcode", use_container_width=True)
 
-    postcode_col, postcode_button_col = st.columns([3, 1])
-    with postcode_col:
-        postcode_value = st.text_input("UK postcode", key="inpost_postcode", placeholder="e.g. TD9 9XX")
-    with postcode_button_col:
-        st.write("")
-        postcode_submitted = st.button("Use postcode", use_container_width=True)
+if postcode_submitted:
+    try:
+        with st.spinner("Finding that postcode…"):
+            lat, lon, resolved_postcode = geocode_postcode(postcode_value)
+        st.session_state.user_location = (lat, lon)
+        st.session_state.location_source = f"postcode {resolved_postcode}"
+        st.success(f"Using {resolved_postcode} as your starting point.")
+    except Exception as exc:
+        st.error(str(exc))
 
-    if postcode_submitted:
-        try:
-            with st.spinner("Finding that postcode…"):
-                lat, lon, resolved_postcode = geocode_postcode(postcode_value)
-            st.session_state.user_location = (lat, lon)
-            st.session_state.location_source = f"postcode {resolved_postcode}"
-            st.success(f"Using {resolved_postcode} as your starting point.")
-        except Exception as exc:
-            st.error(str(exc))
-
-    if st.session_state.user_location:
+if st.session_state.user_location:
+    radius_col, clear_col = st.columns([3, 1])
+    with radius_col:
         radius = st.slider("Search radius", 1, 25, 5, 1, format="%d miles")
-        try:
-            with st.spinner("Checking nearby lockers…"):
-                location_frame = machines_to_frame(load_machines())
-                nearby = nearby_lockers(
-                    location_frame,
-                    st.session_state.user_location[0],
-                    st.session_state.user_location[1],
-                    radius,
+    with clear_col:
+        st.write("")
+        if st.button("Clear location", use_container_width=True):
+            st.session_state.user_location = None
+            st.session_state.location_source = None
+            st.rerun()
+    try:
+        with st.spinner("Checking nearby lockers…"):
+            location_frame = machines_to_frame(load_machines())
+            nearby = nearby_lockers(
+                location_frame,
+                st.session_state.user_location[0],
+                st.session_state.user_location[1],
+                radius,
+            )
+        if nearby.empty:
+            st.info(f"I couldn't find lockers with mapped coordinates within {radius} miles. Try a larger radius.")
+        else:
+            origin = "your device location" if st.session_state.location_source == "device" else st.session_state.location_source
+            st.markdown(f"**I found {len(nearby)} lockers** within {radius} miles of {origin}.")
+            for index, locker in nearby.head(5).iterrows():
+                name = str(locker.get("Name") or "InPost locker").strip()
+                distance = float(locker["Distance_Miles"])
+                address_parts = [
+                    locker.get("Name"), locker.get("Street"), locker.get("Building"),
+                    locker.get("Town_City"), locker.get("Postcode")
+                ]
+                address = ", ".join(
+                    str(part).strip() for part in address_parts
+                    if part is not None and str(part).strip() and str(part).lower() != "nan"
                 )
-            if nearby.empty:
-                st.info(f"I couldn't find lockers with mapped coordinates within {radius} miles. Try a larger radius.")
-            else:
-                origin = "your device location" if st.session_state.location_source == "device" else st.session_state.location_source
-                st.markdown(f"I found **{len(nearby)} lockers** within {radius} miles of {origin}.")
-                for index, locker in nearby.head(5).iterrows():
-                    name = str(locker.get("Name") or "InPost locker").strip()
-                    distance = float(locker["Distance_Miles"])
-                    address_parts = [
-                        locker.get("Name"), locker.get("Street"), locker.get("Building"),
-                        locker.get("Town_City"), locker.get("Postcode")
-                    ]
-                    address = ", ".join(
-                        str(part).strip() for part in address_parts
-                        if part is not None and str(part).strip() and str(part).lower() != "nan"
+                with st.container(border=True):
+                    st.markdown(f"**{name}**")
+                    st.markdown(f"<span class='distance-pill'>↗ {distance:.1f} miles away</span>", unsafe_allow_html=True)
+                    if address:
+                        st.caption(address)
+                    walk_url = google_maps_directions_url(
+                        *st.session_state.user_location,
+                        float(locker["Latitude"]), float(locker["Longitude"]), "walking"
                     )
-                    with st.container(border=True):
-                        st.markdown(f"**{name}**")
-                        st.write(f"Approximately **{distance:.1f} miles away**.")
-                        if address:
-                            st.caption(address)
-                        walk_url = google_maps_directions_url(
-                            *st.session_state.user_location,
-                            float(locker["Latitude"]), float(locker["Longitude"]), "walking"
-                        )
-                        drive_url = google_maps_directions_url(
-                            *st.session_state.user_location,
-                            float(locker["Latitude"]), float(locker["Longitude"]), "driving"
-                        )
-                        left, right = st.columns(2)
-                        with left:
-                            st.link_button("🚶 Walking route", walk_url, use_container_width=True)
-                        with right:
-                            st.link_button("🚗 Driving route", drive_url, use_container_width=True)
-                        st.caption("Would you also like to know the operational status?")
-                        if st.button("Show operational status", key=f"nearby_status_{locker.get('Locker_ID', index)}"):
-                            status = str(locker.get("Status") or "").strip()
-                            if status and status.lower() != "nan":
-                                st.info(f"According to the InPost API, the status of {name} is: {status}.")
-                            else:
-                                st.info(f"The InPost API does not provide an operational status for {name}.")
-                st.caption("Distances are straight-line estimates. Google Maps provides the actual route, distance and estimated journey time. Your location is not saved to a database.")
-        except Exception as exc:
-            st.error(f"I couldn't retrieve nearby lockers: {exc}")
-    else:
-        st.caption("Your device location is requested only when you use the location control. A postcode is an alternative.")
+                    drive_url = google_maps_directions_url(
+                        *st.session_state.user_location,
+                        float(locker["Latitude"]), float(locker["Longitude"]), "driving"
+                    )
+                    left, right = st.columns(2)
+                    with left:
+                        st.link_button("🚶 Walking route", walk_url, use_container_width=True)
+                    with right:
+                        st.link_button("🚗 Driving route", drive_url, use_container_width=True)
+                    status = str(locker.get("Status") or "").strip()
+                    if status and status.lower() != "nan":
+                        st.caption(f"InPost API status: {status}")
+                    else:
+                        st.caption("Operational status is not supplied by the InPost API.")
+            st.caption("Distances are straight-line estimates. Google Maps calculates the actual route and journey time.")
+    except Exception as exc:
+        st.error(f"I couldn't retrieve nearby lockers: {exc}")
+else:
+    st.caption("Location is optional. Your device will only share coordinates when you approve the browser request.")
 
 if not st.session_state.chat_messages:
     st.markdown("""
@@ -181,7 +193,7 @@ if not st.session_state.chat_messages:
             with col:
                 if st.button(prompt, use_container_width=True, key=f"suggestion_{row_start}_{prompt}"):
                     if prompt == "Find lockers near me.":
-                        st.session_state.open_location_panel = True
+                        st.session_state.pending_prompt = "Find lockers near me."
                     else:
                         st.session_state.pending_prompt = prompt
                     st.rerun()
