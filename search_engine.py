@@ -74,12 +74,16 @@ def search_records(frame, instruction):
 
 
 def answer_with_instructions(frame, instruction):
-    """Calculate answers from filtered API records; never generate locker facts."""
+    """Produce concise conversational answers; show tables when a list is requested."""
     intent = instruction.get("intent", "search")
     retailer = instruction.get("retailer")
     towns = instruction.get("towns") or []
     town = instruction.get("town")
     subset = search_records(frame, instruction)
+
+    subject = retailer or "lockers"
+    place = town or (towns[0] if len(towns) == 1 else None)
+    where = f" in {place}" if place else ""
 
     if intent == "compare" and len(towns) >= 2:
         rows = []
@@ -91,52 +95,75 @@ def answer_with_instructions(frame, instruction):
                 "Unique postcodes": int(part["Postcode"].replace("", pd.NA).nunique())
             })
         return {
-            "message": "Comparison based on InPost API machine records.",
+            "message": "Here's the comparison of InPost locker records for those towns.",
             "data": pd.DataFrame(rows)
         }
 
     if intent == "unique_postcodes":
         count = int(subset["Postcode"].replace("", pd.NA).nunique())
         return {
-            "message": "Distinct postcode count based on the matching InPost records.",
-            "metric": count,
-            "metric_label": f"Unique postcodes in {town}" if town else "Unique postcodes",
-            "note": f"{len(subset)} machine records were included."
+            "message": f"There are {count} distinct postcodes{where}, across {len(subset)} matching locker records."
         }
 
     if intent == "count":
+        count = len(subset)
+        noun = f"{retailer} locker" if retailer else "locker"
+        plural = "" if count == 1 else "s"
         return {
-            "message": "Count based on matching InPost API machine records.",
-            "metric": len(subset),
-            "metric_label": f"Locker records in {town}" if town else "Matching locker records",
-            "data": subset[DISPLAY_COLUMNS].reset_index(drop=True) if not subset.empty else None,
-            "note": "Machine records are not the same as unique postcodes."
+            "message": f"There {'is' if count == 1 else 'are'} {count} {noun}{plural}{where}, according to the InPost API."
         }
 
     if intent == "status":
         if subset.empty:
-            return {"message": "No matching locker records were found in the InPost API data."}
+            return {"message": f"I couldn't find any matching locker records{where}."}
+        statuses = [
+            str(value).strip()
+            for value in subset["Status"].dropna().unique()
+            if str(value).strip()
+        ] if "Status" in subset.columns else []
+        if len(statuses) == 1:
+            status_text = statuses[0]
+            return {
+                "message": f"I found {len(subset)} matching locker record(s){where}. The status supplied by InPost is: {status_text}."
+            }
+        if statuses:
+            return {
+                "message": f"I found {len(subset)} matching locker records{where}, with these API status values: {', '.join(statuses)}."
+            }
         return {
-            "message": f"API status values for {len(subset)} matching locker record(s).",
-            "data": subset[DISPLAY_COLUMNS].reset_index(drop=True),
-            "note": "Status is shown exactly as supplied by InPost; it is not inferred."
+            "message": f"I found {len(subset)} matching locker records{where}, but the API doesn't provide a status value for them."
         }
 
     if subset.empty:
         filters = []
         if retailer:
-            filters.append(f"retailer: {retailer}")
-        if town:
-            filters.append(f"town: {town}")
-        detail = " and ".join(filters)
+            filters.append(retailer)
+        if place:
+            filters.append(place)
+        detail = " in ".join(filters) if len(filters) > 1 else (filters[0] if filters else "that search")
         return {
-            "message": (
-                f"No matching records were found{(' for ' + detail) if detail else ''}. "
-                "The InPost API may not include the retailer name in its machine records."
-            )
+            "message": f"I couldn't find any matching locker records for {detail}. The InPost API may not identify every host retailer."
         }
 
-    return {
-        "message": f"Found {len(subset)} matching InPost locker record(s).",
-        "data": subset[DISPLAY_COLUMNS].reset_index(drop=True)
-    }
+    if intent == "list":
+        return {
+            "message": f"I found {len(subset)} matching locker record(s){where}. Here are the locations:",
+            "data": subset[DISPLAY_COLUMNS].reset_index(drop=True)
+        }
+
+    # For conversational yes/no or general searches, answer in a sentence.
+    count = len(subset)
+    if retailer:
+        return {
+            "message": f"Yes — I found {count} {retailer} locker record(s){where} in the InPost data."
+        }
+    if count == 1:
+        row = subset.iloc[0]
+        details = [
+            str(row.get("Name", "")).strip(),
+            str(row.get("Street", "")).strip(),
+            str(row.get("Postcode", "")).strip(),
+        ]
+        detail = ", ".join(value for value in details if value)
+        return {"message": f"I found one matching locker{where}{': ' + detail if detail else ''}."}
+    return {"message": f"I found {count} matching locker records{where}. Ask me to list them if you'd like to see the locations."}
