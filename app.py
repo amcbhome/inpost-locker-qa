@@ -88,105 +88,117 @@ with action_right:
             "- Find nearby lockers using your location or postcode.\n"
             "- Get walking or driving directions."
         )
+        if st.button("Find lockers near me", use_container_width=True):
+            st.session_state.show_location_search = True
+            st.rerun()
         st.caption("Answers use the InPost UK public machines API. Status is reported as supplied by InPost. Nearby distances are straight-line estimates; Google Maps calculates routes.")
 
 
 
-# Location tools are visible on the page; no hidden or sliding panel.
-st.markdown("""
-<div class="location-banner">
-  <div style="font-size:1.15rem;font-weight:700;">📍 Find a locker near you</div>
-  <div style="font-size:.88rem;opacity:.9;">Use your device location or enter a UK postcode.</div>
-</div>
-""", unsafe_allow_html=True)
+# Location search is available on demand from the About menu, not on the main screen.
+if st.session_state.pop("open_location_search", False):
+    st.session_state.show_location_search = True
+if "show_location_search" not in st.session_state:
+    st.session_state.show_location_search = False
 
-location_col, postcode_col, postcode_button_col = st.columns([1.2, 2, 1])
-with location_col:
-    location_result = streamlit_geolocation()
-    if isinstance(location_result, dict):
-        latitude = location_result.get("latitude")
-        longitude = location_result.get("longitude")
-        if latitude is not None and longitude is not None:
-            st.session_state.user_location = (float(latitude), float(longitude))
-            st.session_state.location_source = "device"
-with postcode_col:
-    postcode_value = st.text_input("Postcode", key="inpost_postcode", placeholder="e.g. TD9 9XX", label_visibility="collapsed")
-with postcode_button_col:
-    postcode_submitted = st.button("Use postcode", use_container_width=True)
+if st.session_state.show_location_search:
+    st.markdown("""
+    <div class="location-banner">
+      <div style="font-size:1.15rem;font-weight:700;">📍 Find a locker near you</div>
+      <div style="font-size:.88rem;opacity:.9;">Use your device location or enter a UK postcode.</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-if postcode_submitted:
-    try:
-        with st.spinner("Finding that postcode…"):
-            lat, lon, resolved_postcode = geocode_postcode(postcode_value)
-        st.session_state.user_location = (lat, lon)
-        st.session_state.location_source = f"postcode {resolved_postcode}"
-        st.success(f"Using {resolved_postcode} as your starting point.")
-    except Exception as exc:
-        st.error(str(exc))
+    location_col, postcode_col, postcode_button_col = st.columns([1.2, 2, 1])
+    with location_col:
+        location_result = streamlit_geolocation()
+        if isinstance(location_result, dict):
+            latitude = location_result.get("latitude")
+            longitude = location_result.get("longitude")
+            if latitude is not None and longitude is not None:
+                st.session_state.user_location = (float(latitude), float(longitude))
+                st.session_state.location_source = "device"
+    with postcode_col:
+        postcode_value = st.text_input("Postcode", key="inpost_postcode", placeholder="e.g. TD9 9XX", label_visibility="collapsed")
+    with postcode_button_col:
+        postcode_submitted = st.button("Use postcode", use_container_width=True)
 
-if st.session_state.user_location:
-    radius_col, clear_col = st.columns([3, 1])
-    with radius_col:
-        radius = st.slider("Search radius", 1, 25, 5, 1, format="%d miles")
-    with clear_col:
-        st.write("")
-        if st.button("Clear location", use_container_width=True):
-            st.session_state.user_location = None
-            st.session_state.location_source = None
-            st.rerun()
-    try:
-        with st.spinner("Checking nearby lockers…"):
-            location_frame = machines_to_frame(load_machines())
-            nearby = nearby_lockers(
-                location_frame,
-                st.session_state.user_location[0],
-                st.session_state.user_location[1],
-                radius,
-            )
-        if nearby.empty:
-            st.info(f"I couldn't find lockers with mapped coordinates within {radius} miles. Try a larger radius.")
-        else:
-            origin = "your device location" if st.session_state.location_source == "device" else st.session_state.location_source
-            st.markdown(f"**I found {len(nearby)} lockers** within {radius} miles of {origin}.")
-            for index, locker in nearby.head(5).iterrows():
-                name = str(locker.get("Name") or "InPost locker").strip()
-                distance = float(locker["Distance_Miles"])
-                address_parts = [
-                    locker.get("Name"), locker.get("Street"), locker.get("Building"),
-                    locker.get("Town_City"), locker.get("Postcode")
-                ]
-                address = ", ".join(
-                    str(part).strip() for part in address_parts
-                    if part is not None and str(part).strip() and str(part).lower() != "nan"
+    if postcode_submitted:
+        try:
+            with st.spinner("Finding that postcode…"):
+                lat, lon, resolved_postcode = geocode_postcode(postcode_value)
+            st.session_state.user_location = (lat, lon)
+            st.session_state.location_source = f"postcode {resolved_postcode}"
+            st.success(f"Using {resolved_postcode} as your starting point.")
+        except Exception as exc:
+            st.error(str(exc))
+
+    if st.session_state.user_location:
+        radius_col, clear_col = st.columns([3, 1])
+        with radius_col:
+            radius = st.slider("Search radius", 1, 25, 5, 1, format="%d miles")
+        with clear_col:
+            st.write("")
+            if st.button("Clear location", use_container_width=True):
+                st.session_state.user_location = None
+                st.session_state.location_source = None
+                st.rerun()
+        try:
+            with st.spinner("Checking nearby lockers…"):
+                location_frame = machines_to_frame(load_machines())
+                nearby = nearby_lockers(
+                    location_frame,
+                    st.session_state.user_location[0],
+                    st.session_state.user_location[1],
+                    radius,
                 )
-                with st.container(border=True):
-                    st.markdown(f"**{name}**")
-                    st.markdown(f"<span class='distance-pill'>↗ {distance:.1f} miles away</span>", unsafe_allow_html=True)
-                    if address:
-                        st.caption(address)
-                    walk_url = google_maps_directions_url(
-                        *st.session_state.user_location,
-                        float(locker["Latitude"]), float(locker["Longitude"]), "walking"
+            if nearby.empty:
+                st.info(f"I couldn't find lockers with mapped coordinates within {radius} miles. Try a larger radius.")
+            else:
+                origin = "your device location" if st.session_state.location_source == "device" else st.session_state.location_source
+                st.markdown(f"**I found {len(nearby)} lockers** within {radius} miles of {origin}.")
+                for index, locker in nearby.head(5).iterrows():
+                    name = str(locker.get("Name") or "InPost locker").strip()
+                    distance = float(locker["Distance_Miles"])
+                    address_parts = [
+                        locker.get("Name"), locker.get("Street"), locker.get("Building"),
+                        locker.get("Town_City"), locker.get("Postcode")
+                    ]
+                    address = ", ".join(
+                        str(part).strip() for part in address_parts
+                        if part is not None and str(part).strip() and str(part).lower() != "nan"
                     )
-                    drive_url = google_maps_directions_url(
-                        *st.session_state.user_location,
-                        float(locker["Latitude"]), float(locker["Longitude"]), "driving"
-                    )
-                    left, right = st.columns(2)
-                    with left:
-                        st.link_button("🚶 Walking route", walk_url, use_container_width=True)
-                    with right:
-                        st.link_button("🚗 Driving route", drive_url, use_container_width=True)
-                    status = str(locker.get("Status") or "").strip()
-                    if status and status.lower() != "nan":
-                        st.caption(f"InPost API status: {status}")
-                    else:
-                        st.caption("Operational status is not supplied by the InPost API.")
-            st.caption("Distances are straight-line estimates. Google Maps calculates the actual route and journey time.")
-    except Exception as exc:
-        st.error(f"I couldn't retrieve nearby lockers: {exc}")
-else:
-    st.caption("Location is optional. Your device will only share coordinates when you approve the browser request.")
+                    with st.container(border=True):
+                        st.markdown(f"**{name}**")
+                        st.markdown(f"<span class='distance-pill'>↗ {distance:.1f} miles away</span>", unsafe_allow_html=True)
+                        if address:
+                            st.caption(address)
+                        walk_url = google_maps_directions_url(
+                            *st.session_state.user_location,
+                            float(locker["Latitude"]), float(locker["Longitude"]), "walking"
+                        )
+                        drive_url = google_maps_directions_url(
+                            *st.session_state.user_location,
+                            float(locker["Latitude"]), float(locker["Longitude"]), "driving"
+                        )
+                        left, right = st.columns(2)
+                        with left:
+                            st.link_button("🚶 Walking route", walk_url, use_container_width=True)
+                        with right:
+                            st.link_button("🚗 Driving route", drive_url, use_container_width=True)
+                        status = str(locker.get("Status") or "").strip()
+                        if status and status.lower() != "nan":
+                            st.caption(f"InPost API status: {status}")
+                        else:
+                            st.caption("Operational status is not supplied by the InPost API.")
+                st.caption("Distances are straight-line estimates. Google Maps calculates the actual route and journey time.")
+        except Exception as exc:
+            st.error(f"I couldn't retrieve nearby lockers: {exc}")
+    else:
+        st.caption("Location is optional. Your device will only share coordinates when you approve the browser request.")
+    if st.button("Close location search"):
+        st.session_state.show_location_search = False
+        st.rerun()
 
 if not st.session_state.chat_messages:
     st.markdown("""
