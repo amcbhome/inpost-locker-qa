@@ -73,12 +73,14 @@ def search_records(frame, instruction):
     return result
 
 
-def _address_follow_up(subset, place):
-    """Return a conversational response and retain matching records for an address follow-up."""
+def _address_follow_up(subset, place, lead_message=None):
+    """Return conversational prose and retain records for an address follow-up."""
     address_columns = [column for column in DISPLAY_COLUMNS if column in subset.columns]
     noun = "locker" if len(subset) == 1 else "lockers"
+    question = "Would you like the full address?" if len(subset) == 1 else "Would you like the full addresses?"
+    message = lead_message or f"I found {len(subset)} matching {noun}{' in ' + place if place else ''}."
     return {
-        "message": f"I found {len(subset)} matching {noun}{' in ' + place if place else ''}. Would you like the full address{'?' if len(subset) == 1 else 'es?'}",
+        "message": f"{message} {question}",
         "follow_up": "full_addresses",
         "follow_up_data": subset[address_columns].fillna("").to_dict(orient="records")
     }
@@ -100,23 +102,20 @@ def answer_with_instructions(frame, instruction):
         for name in towns[:2]:
             part = frame[_text_mask(frame, "Town_City", name, exact=True)]
             summaries.append(f"{name}: {len(part)} locker records")
-        return {
-            "message": "The comparison is " + "; ".join(summaries) + ", based on InPost API records."
-        }
+        return {"message": "The comparison is " + "; ".join(summaries) + ", based on InPost API records."}
 
     if intent == "unique_postcodes":
         count = int(subset["Postcode"].replace("", pd.NA).nunique())
-        return {
-            "message": f"There are {count} distinct postcodes{where}, across {len(subset)} matching locker records."
-        }
+        return {"message": f"There are {count} distinct postcodes{where}, across {len(subset)} matching locker records."}
 
     if intent == "count":
         count = len(subset)
         noun = f"{retailer} locker" if retailer else "locker"
         plural = "" if count == 1 else "s"
-        return {
-            "message": f"There {'is' if count == 1 else 'are'} {count} {noun}{plural}{where}, according to the InPost API."
-        }
+        lead = f"There {'is' if count == 1 else 'are'} {count} {noun}{plural}{where}, according to the InPost API."
+        if count:
+            return _address_follow_up(subset, place, lead)
+        return {"message": lead}
 
     if intent == "status":
         if subset.empty:
@@ -127,16 +126,10 @@ def answer_with_instructions(frame, instruction):
             if str(value).strip()
         ] if "Status" in subset.columns else []
         if len(statuses) == 1:
-            return {
-                "message": f"I found {len(subset)} matching locker record(s){where}. The status supplied by InPost is: {statuses[0]}."
-            }
+            return {"message": f"I found {len(subset)} matching locker record(s){where}. The status supplied by InPost is: {statuses[0]}."}
         if statuses:
-            return {
-                "message": f"I found {len(subset)} matching locker records{where}, with these API status values: {', '.join(statuses)}."
-            }
-        return {
-            "message": f"I found {len(subset)} matching locker records{where}, but the API doesn't provide a status value for them."
-        }
+            return {"message": f"I found {len(subset)} matching locker records{where}, with these API status values: {', '.join(statuses)}."}
+        return {"message": f"I found {len(subset)} matching locker records{where}, but the API doesn't provide a status value for them."}
 
     if subset.empty:
         filters = []
@@ -145,9 +138,7 @@ def answer_with_instructions(frame, instruction):
         if place:
             filters.append(place)
         detail = " in ".join(filters) if len(filters) > 1 else (filters[0] if filters else "that search")
-        return {
-            "message": f"I couldn't find any matching locker records for {detail}. The InPost API may not identify every host retailer."
-        }
+        return {"message": f"I couldn't find any matching locker records for {detail}. The InPost API may not identify every host retailer."}
 
     if intent == "report":
         return {
@@ -156,25 +147,10 @@ def answer_with_instructions(frame, instruction):
             "report_name": "inpost_locker_locations.csv"
         }
 
-    # A list request is answered in chat. It never creates a download by itself.
-    if intent == "list":
-        return _address_follow_up(subset, place)
-
-    # Retailer availability questions also offer the address as an optional next step.
-    if retailer:
+    if intent == "list" or retailer:
         return _address_follow_up(subset, place)
 
     count = len(subset)
     if count == 1:
-        row = subset.iloc[0]
-        details = [
-            str(row.get("Name", "")).strip(),
-            str(row.get("Street", "")).strip(),
-            str(row.get("Postcode", "")).strip(),
-        ]
-        detail = ", ".join(value for value in details if value)
-        return {"message": f"I found one matching locker{where}{': ' + detail if detail else ''}."}
-
-    return {
-        "message": f"I found {count} matching locker records{where}. Would you like me to give you their addresses?"
-    }
+        return _address_follow_up(subset, place, f"I found one matching locker{where}.")
+    return _address_follow_up(subset, place, f"I found {count} matching locker records{where}.")
