@@ -14,12 +14,12 @@ A Streamlit application for asking practical questions about InPost UK parcel lo
 - Road-distance calculations using geocoding and a routing service. This is not yet implemented.
 
 ## Run locally
-\`\`\`bash
+~~~bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
-\`\`\`
+~~~
 
 ## Deploy
 Deploy app.py from this repository using Streamlit Community Cloud.
