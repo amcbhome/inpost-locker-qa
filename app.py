@@ -16,6 +16,11 @@ st.markdown("""
 <style>
     .block-container {max-width: 760px; padding-top: .45rem; padding-bottom: 5.5rem;}
     [data-testid="stChatMessage"] {border: 0; border-radius: 18px; padding: .35rem .25rem; margin-bottom: .45rem;}
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {flex-direction: row-reverse;}
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) [data-testid="stMarkdownContainer"] {
+        background:#eee7ff; border:1px solid #dfd2ff; border-radius:18px; padding:.65rem .85rem;}
+    [data-testid="stChatMessage"]:not(:has([data-testid="chatAvatarIcon-user"])) [data-testid="stMarkdownContainer"] {
+        background:#f3f5f7; border-radius:18px; padding:.65rem .85rem;}
     [data-testid="stChatInput"] {padding-top: .35rem;}
     [data-testid="stChatInput"] textarea {border-radius: 22px;}
     [data-testid="stBottomBlockContainer"] {position: fixed; bottom: 0; z-index: 1000; width: 100%; background: var(--background-color); padding: .4rem max(calc((100vw - 760px)/2), .65rem) .55rem;}
