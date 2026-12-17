@@ -1,70 +1,135 @@
 import streamlit as st
 from api import load_machines, machines_to_frame
-from questions import EXAMPLE_QUESTIONS
 from ai_parser import parse_question
 from search_engine import answer_with_instructions
 
-st.set_page_config(page_title="InPost Locker Q&A", page_icon="📦", layout="wide")
-st.title("📦 InPost Locker Q&A")
-st.caption("Ask questions about InPost UK locker locations, API status, counts and road distances.")
+st.set_page_config(
+    page_title="InPost Assistant",
+    page_icon="📦",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# ---------- Visual theme and page header ----------
+st.markdown("""
+<style>
+    .block-container {max-width: 1050px; padding-top: 2rem; padding-bottom: 3rem;}
+    [data-testid="stChatMessage"] {border: 1px solid rgba(128,128,128,.16); border-radius: 16px; padding: 1rem;}
+    [data-testid="stChatInput"] {padding-bottom: 1rem;}
+    .hero {padding: 1.25rem 1.4rem; border-radius: 18px;
+           background: linear-gradient(120deg, rgba(31,126,76,.15), rgba(31,126,76,.04));
+           border: 1px solid rgba(31,126,76,.2); margin-bottom: 1.2rem;}
+    .muted {color: var(--text-color); opacity: .68; font-size: .9rem;}
+    div[data-testid="stMetric"] {background: rgba(128,128,128,.07); padding: .8rem; border-radius: 12px;}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="hero">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div style="font-size:2rem;">📦</div>
+    <div>
+      <div style="font-size:1.65rem;font-weight:700;line-height:1.2;">InPost Assistant</div>
+      <div class="muted">A conversational guide to InPost UK parcel lockers</div>
+    </div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
 
 with st.sidebar:
-    st.header("Question type")
-    category = st.radio("Choose what you want to find out", [
-        "Find a locker", "Locker status", "Count and compare lockers", "Calculate road distance"
-    ])
-    st.divider()
-    st.caption("Data is retrieved from the InPost UK API.")
-    if st.button("Refresh InPost data", use_container_width=True):
-        load_machines.clear()
+    st.subheader("Conversation")
+    if st.button("＋ New chat", use_container_width=True):
+        st.session_state.chat_messages = []
         st.rerun()
+    if st.button("↻ Refresh InPost data", use_container_width=True):
+        load_machines.clear()
+        st.success("The next question will retrieve fresh API data.")
+    st.divider()
+    st.caption("Data source")
+    st.write("InPost UK public machines API")
+    st.caption("Answers are calculated from API records. Locker status is never inferred from opening hours.")
+    st.divider()
+    st.caption("Road-distance calculations are not yet available.")
 
-st.subheader(category)
-descriptions = {
-    "Find a locker": "Look up a locker by street, town, shop or locker ID.",
-    "Locker status": "Read the status returned by InPost. Opening hours are not used to infer status.",
-    "Count and compare lockers": "Count machine records and compare towns. Machine records and unique postcodes are separate measures.",
-    "Calculate road distance": "Estimate driving distance between named places or a place and a locker."
-}
-st.write(descriptions[category])
-question = st.selectbox("Try an example question", EXAMPLE_QUESTIONS[category])
+if "chat_messages" not in st.session_state:
+    st.session_state.chat_messages = []
 
-with st.form("question_form"):
-    custom_question = st.text_input("Or type your own question", placeholder="e.g. How many lockers are in Kirkcaldy?")
-    submitted = st.form_submit_button("Ask", type="primary")
+# ---------- Suggested starting prompts ----------
+if not st.session_state.chat_messages:
+    st.markdown("### What would you like to know?")
+    st.caption("Ask naturally. You can ask follow-up questions without repeating the town or retailer.")
+    prompts = [
+        "How many lockers are in Kirkcaldy?",
+        "List the lockers at an Aldi location in Galashiels.",
+        "Compare the number of lockers in Galashiels and Hawick.",
+    ]
+    cols = st.columns(3)
+    for col, prompt in zip(cols, prompts):
+        with col:
+            if st.button(prompt, use_container_width=True, key=f"starter_{prompt}"):
+                st.session_state.pending_prompt = prompt
+                st.rerun()
 
-query = custom_question.strip() if submitted and custom_question.strip() else (question if submitted else "")
+# ---------- Render conversation ----------
+for message in st.session_state.chat_messages:
+    with st.chat_message(message["role"], avatar="📦" if message["role"] == "assistant" else None):
+        st.markdown(message["content"])
+        if message.get("metric") is not None:
+            st.metric(message.get("metric_label", "Result"), message["metric"])
+        if message.get("data") is not None:
+            st.dataframe(message["data"], use_container_width=True, hide_index=True)
+        if message.get("note"):
+            st.caption(message["note"])
+
+pending = st.session_state.pop("pending_prompt", None)
+user_prompt = st.chat_input("Ask about lockers, locations, counts or status…")
+query = pending or user_prompt
+
 if query:
-    with st.spinner("Retrieving InPost data and analysing your question..."):
-        try:
-            frame = machines_to_frame(load_machines())
-            if category == "Calculate road distance":
-                st.info("Road-distance routing is not implemented yet. Locker search and analysis are now AI-assisted.")
-                answer = None
-            else:
-                instruction = parse_question(query, category)
-                with st.expander("How Gemini interpreted your question"):
-                    st.json(instruction)
-                answer = answer_with_instructions(frame, instruction)
-            st.subheader("Answer")
-            if answer and answer.get("message"):
-                st.info(answer["message"])
-            if answer and answer.get("metric") is not None:
-                st.metric(answer.get("metric_label", "Result"), answer["metric"])
-            data = answer.get("data") if answer else None
-            if data is not None and not data.empty:
-                st.dataframe(data, use_container_width=True, hide_index=True)
-            if answer and answer.get("note"):
-                st.caption(answer["note"])
-        except Exception as exc:
-            st.error(f"Unable to complete the request: {exc}")
-            st.caption("Check the InPost API connection and try again.")
+    st.session_state.chat_messages.append({"role": "user", "content": query})
+    with st.chat_message("user"):
+        st.markdown(query)
 
-with st.expander("About this project"):
-    st.markdown("""
-    - Source: InPost UK public machines API.
-    - Status is displayed as supplied by the API; it is not inferred from opening hours.
-    - Counts refer to machine records, not unique postcodes, unless stated otherwise.
-    - Records without coordinates remain available for tables and counts.
-    - Road-distance routing is planned and is not yet implemented.
-    """)
+    recent = st.session_state.chat_messages[-9:-1]
+    context = "\n".join(
+        f'{item["role"].upper()}: {item["content"]}'
+        for item in recent
+    )
+
+    with st.chat_message("assistant", avatar="📦"):
+        with st.spinner("Checking InPost data…"):
+            try:
+                frame = machines_to_frame(load_machines())
+                instruction = parse_question(query, context=context)
+                answer = answer_with_instructions(frame, instruction)
+
+                st.markdown(answer.get("message", "I couldn't find an answer in the available InPost records."))
+                metric = answer.get("metric")
+                data = answer.get("data")
+                note = answer.get("note")
+
+                if metric is not None:
+                    st.metric(answer.get("metric_label", "Result"), metric)
+                if data is not None and not data.empty:
+                    st.dataframe(data, use_container_width=True, hide_index=True)
+                if note:
+                    st.caption(note)
+
+                st.session_state.chat_messages.append({
+                    "role": "assistant",
+                    "content": answer.get("message", "Here are the results from the InPost API."),
+                    "metric": metric,
+                    "metric_label": answer.get("metric_label"),
+                    "data": data,
+                    "note": note,
+                })
+            except Exception as exc:
+                friendly = f"I couldn't complete that search: {exc}"
+                st.error(friendly)
+                st.caption("Please try again. Temporary Gemini availability errors can usually be resolved by retrying.")
+                st.session_state.chat_messages.append({
+                    "role": "assistant",
+                    "content": friendly,
+                })
+
+st.markdown('<div class="muted" style="text-align:center;margin-top:1rem;">InPost Assistant · Powered by Gemini and live InPost API records</div>', unsafe_allow_html=True)
