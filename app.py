@@ -123,6 +123,7 @@ with st.expander("📍 Find lockers near me", expanded=False):
                     st.markdown(f"**{index + 1}. {name}** — about **{distance:.1f} miles away** {'near ' + town if town else ''}.")
                     if address:
                         st.caption(address)
+                    st.write("Would you prefer walking or driving directions?")
                     walk_url = google_maps_directions_url(
                         *st.session_state.user_location,
                         float(locker["Latitude"]), float(locker["Longitude"]), "walking"
