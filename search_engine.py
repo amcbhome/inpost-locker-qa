@@ -76,6 +76,7 @@ def search_records(frame, instruction):
 def answer_with_instructions(frame, instruction):
     """Calculate answers from filtered API records; never generate locker facts."""
     intent = instruction.get("intent", "search")
+    retailer = instruction.get("retailer")
     towns = instruction.get("towns") or []
     town = instruction.get("town")
     subset = search_records(frame, instruction)
