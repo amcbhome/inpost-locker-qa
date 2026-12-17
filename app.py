@@ -127,7 +127,7 @@ if query:
                         address = ", ".join(str(part).strip() for part in parts if str(part).strip())
                         if address:
                             lines.append(f"- {address}")
-                    message = "Of course. Here are the full addresses:\\n" + ("\\n".join(lines) if lines else "The API doesn't provide full address details for these records.")
+                    message = "Of course. Here are the full addresses:\n" + ("\n".join(lines) if lines else "The API doesn't provide full address details for these records.")
                     answer = {"message": message}
                     st.session_state.pending_follow_up = None
                 elif st.session_state.pending_follow_up and normalised_reply in no_replies:
