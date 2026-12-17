@@ -3,7 +3,9 @@ import re
 import streamlit as st
 from google import genai
 
-MODEL_NAME = "gemini-4-hydrogen"
+# Flash-Lite is Google's lower-latency, cost-sensitive model for lightweight
+# tasks such as converting a question into structured search filters.
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 SYSTEM_INSTRUCTIONS = """
 You convert questions about InPost parcel lockers into search instructions.
@@ -66,7 +68,7 @@ Return one JSON object matching the schema. Do not include Markdown fences.
     )
 
     raw = (response.text or "").strip()
-    raw = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", raw, flags=re.I)
+    raw = re.sub(r"^\s*```(?:json)?\s*|\s*```$", "", raw, flags=re.I)
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError as exc:
