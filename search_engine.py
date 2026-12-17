@@ -74,29 +74,23 @@ def search_records(frame, instruction):
 
 
 def answer_with_instructions(frame, instruction):
-    """Produce concise conversational answers; show tables when a list is requested."""
+    """Return conversational prose by default; provide records only for explicit list requests."""
     intent = instruction.get("intent", "search")
     retailer = instruction.get("retailer")
     towns = instruction.get("towns") or []
     town = instruction.get("town")
     subset = search_records(frame, instruction)
 
-    subject = retailer or "lockers"
     place = town or (towns[0] if len(towns) == 1 else None)
     where = f" in {place}" if place else ""
 
     if intent == "compare" and len(towns) >= 2:
-        rows = []
+        summaries = []
         for name in towns[:2]:
             part = frame[_text_mask(frame, "Town_City", name, exact=True)]
-            rows.append({
-                "Town/city": name,
-                "Locker records": len(part),
-                "Unique postcodes": int(part["Postcode"].replace("", pd.NA).nunique())
-            })
+            summaries.append(f"{name}: {len(part)} locker records")
         return {
-            "message": "Here's the comparison of InPost locker records for those towns.",
-            "data": pd.DataFrame(rows)
+            "message": "The comparison is " + "; ".join(summaries) + ", based on InPost API records."
         }
 
     if intent == "unique_postcodes":
@@ -122,9 +116,8 @@ def answer_with_instructions(frame, instruction):
             if str(value).strip()
         ] if "Status" in subset.columns else []
         if len(statuses) == 1:
-            status_text = statuses[0]
             return {
-                "message": f"I found {len(subset)} matching locker record(s){where}. The status supplied by InPost is: {status_text}."
+                "message": f"I found {len(subset)} matching locker record(s){where}. The status supplied by InPost is: {statuses[0]}."
             }
         if statuses:
             return {
@@ -147,11 +140,12 @@ def answer_with_instructions(frame, instruction):
 
     if intent == "list":
         return {
-            "message": f"I found {len(subset)} matching locker record(s){where}. Here are the locations:",
-            "data": subset[DISPLAY_COLUMNS].reset_index(drop=True)
+            "message": f"I found {len(subset)} matching locker record(s){where}. I've prepared the location report for you to download.",
+            "data": subset[DISPLAY_COLUMNS].reset_index(drop=True),
+            "report_name": "inpost_locker_locations.csv"
         }
 
-    # For conversational yes/no or general searches, answer in a sentence.
+    # General questions, including "Are there any at [retailer]?", stay conversational.
     count = len(subset)
     if retailer:
         return {
@@ -166,4 +160,4 @@ def answer_with_instructions(frame, instruction):
         ]
         detail = ", ".join(value for value in details if value)
         return {"message": f"I found one matching locker{where}{': ' + detail if detail else ''}."}
-    return {"message": f"I found {count} matching locker records{where}. Ask me to list them if you'd like to see the locations."}
+    return {"message": f"I found {count} matching locker records{where}. Ask me to list them if you'd like a downloadable location report."}
