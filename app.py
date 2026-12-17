@@ -77,7 +77,14 @@ for message in st.session_state.chat_messages:
         if message.get("metric") is not None:
             st.metric(message.get("metric_label", "Result"), message["metric"])
         if message.get("data") is not None:
-            st.dataframe(message["data"], use_container_width=True, hide_index=True)
+            csv_data = message["data"].to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                "Download location report (CSV)",
+                data=csv_data,
+                file_name=message.get("report_name", "inpost_locker_report.csv"),
+                mime="text/csv",
+                key=f"download_history_{len(st.session_state.chat_messages)}_{message.get('content', '')[:20]}",
+            )
         if message.get("note"):
             st.caption(message["note"])
 
@@ -111,7 +118,14 @@ if query:
                 if metric is not None:
                     st.metric(answer.get("metric_label", "Result"), metric)
                 if data is not None and not data.empty:
-                    st.dataframe(data, use_container_width=True, hide_index=True)
+                    csv_data = data.to_csv(index=False).encode("utf-8-sig")
+                    st.download_button(
+                        "Download location report (CSV)",
+                        data=csv_data,
+                        file_name=answer.get("report_name", "inpost_locker_report.csv"),
+                        mime="text/csv",
+                        key=f"download_current_{len(st.session_state.chat_messages)}",
+                    )
                 if note:
                     st.caption(note)
 
@@ -121,6 +135,7 @@ if query:
                     "metric": metric,
                     "metric_label": answer.get("metric_label"),
                     "data": data,
+                    "report_name": answer.get("report_name"),
                     "note": note,
                 })
             except Exception as exc:
