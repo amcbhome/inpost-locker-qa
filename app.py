@@ -10,7 +10,6 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ---------- Visual theme and page header ----------
 st.markdown("""
 <style>
     .block-container {max-width: 1050px; padding-top: 2rem; padding-bottom: 3rem;}
@@ -57,7 +56,6 @@ if "chat_messages" not in st.session_state:
 if "pending_follow_up" not in st.session_state:
     st.session_state.pending_follow_up = None
 
-# ---------- Suggested starting prompts ----------
 if not st.session_state.chat_messages:
     st.markdown("### What would you like to know?")
     st.caption("Ask naturally. You can ask follow-up questions without repeating the town or retailer.")
@@ -73,7 +71,6 @@ if not st.session_state.chat_messages:
                 st.session_state.pending_prompt = prompt
                 st.rerun()
 
-# ---------- Render conversation ----------
 for message in st.session_state.chat_messages:
     with st.chat_message(message["role"], avatar="📦" if message["role"] == "assistant" else None):
         st.markdown(message["content"])
@@ -101,16 +98,21 @@ if query:
         st.markdown(query)
 
     recent = st.session_state.chat_messages[-9:-1]
-    context = "\n".join(
-        f'{item["role"].upper()}: {item["content"]}'
-        for item in recent
-    )
+    context = "\n".join(f'{item["role"].upper()}: {item["content"]}' for item in recent)
 
     with st.chat_message("assistant", avatar="📦"):
         with st.spinner("Checking InPost data…"):
             try:
-                normalised_reply = " ".join(query.casefold().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ").split())
-                yes_replies = {"yes", "yes please", "yeah", "yep", "sure", "certainly", "please", "go ahead", "that would be helpful"}
+                normalised_reply = " ".join(
+                    query.casefold().replace(",", " ").replace(".", " ")
+                    .replace("!", " ").replace("?", " ").split()
+                )
+                yes_replies = {
+                    "yes", "yes please", "yeah", "yep", "sure", "certainly",
+                    "please", "go ahead", "that would be helpful", "address",
+                    "the address", "full address", "full addresses", "show address",
+                    "show me the address", "what is the address", "where is it"
+                }
                 no_replies = {"no", "no thanks", "no thank you", "nope", "not now", "that's fine"}
 
                 if st.session_state.pending_follow_up and normalised_reply in yes_replies:
@@ -126,8 +128,14 @@ if query:
                         ]
                         address = ", ".join(str(part).strip() for part in parts if str(part).strip())
                         if address:
-                            lines.append(f"- {address}")
-                    message = "Of course. Here are the full addresses:\n" + ("\n".join(lines) if lines else "The API doesn't provide full address details for these records.")
+                            lines.append(address)
+                    message = "Of course. " + (
+                        "The address is: " + "; ".join(lines)
+                        if len(lines) == 1
+                        else "Here are the addresses: " + "; ".join(lines)
+                        if lines
+                        else "The API doesn't provide full address details for these records."
+                    )
                     answer = {"message": message}
                     st.session_state.pending_follow_up = None
                 elif st.session_state.pending_follow_up and normalised_reply in no_replies:
@@ -177,9 +185,6 @@ if query:
                 friendly = f"I couldn't complete that search: {exc}"
                 st.error(friendly)
                 st.caption("Please try again. Temporary Gemini availability errors can usually be resolved by retrying.")
-                st.session_state.chat_messages.append({
-                    "role": "assistant",
-                    "content": friendly,
-                })
+                st.session_state.chat_messages.append({"role": "assistant", "content": friendly})
 
 st.markdown('<div class="muted" style="text-align:center;margin-top:1rem;">InPost Assistant · Powered by Gemini and live InPost API records</div>', unsafe_allow_html=True)
