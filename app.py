@@ -31,7 +31,10 @@ st.markdown("""
     .st-key-inpost_header {position:relative; z-index:5; margin-top:.65rem; background:linear-gradient(120deg,#5426a8 0%,#7046d8 55%,#8b55df 100%);
         color:white; padding:1rem 1.05rem; border-radius:16px; margin-bottom:.45rem;
         box-shadow:0 5px 16px rgba(84,38,168,.18);}
-    .inpost-brand {font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.2; padding:0;color:white;}
+    .inpost-header-content {display:flex;align-items:center;gap:.75rem;width:100%;min-height:76px;}
+    .inpost-header-icon {display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:2rem;line-height:1;}
+    .inpost-header-title {display:flex;align-items:center;min-height:76px;}
+    .inpost-brand {display:flex;align-items:center;font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:0;padding:0;color:white;}
     .inpost-subtitle {font-size:.88rem;opacity:.92;margin-top:.22rem;line-height:1.35;color:white;}
     .st-key-about_corner {position:fixed; right:max(calc((100vw - 760px)/2), .8rem); bottom:5.8rem;
         z-index:1101; width:auto !important; background:transparent !important; padding:0 !important;}
@@ -62,9 +65,9 @@ st.markdown("""
 
 with st.container(key="inpost_header"):
     st.markdown("""
-    <div style="display:flex;align-items:center;gap:.75rem;">
-      <div style="font-size:2rem;">📦</div>
-      <div>
+    <div class="inpost-header-content">
+      <div class="inpost-header-icon">📦</div>
+      <div class="inpost-header-title">
         <div class="inpost-brand">InPost Assistant</div>
       </div>
     </div>
