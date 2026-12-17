@@ -8,7 +8,7 @@ SEARCH_COLUMNS = [
 
 DISPLAY_COLUMNS = [
     "Locker_ID", "Name", "Street", "Building",
-    "Town_City", "Postcode", "Status", "Location_Type", "Search_Text"
+    "Town_City", "Postcode", "Status", "Location_Type"
 ]
 
 
