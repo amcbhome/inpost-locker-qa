@@ -55,6 +55,17 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+
+for key, default in {
+    "chat_messages": [],
+    "pending_follow_up": None,
+    "user_location": None,
+    "location_source": None,
+}.items():
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+
 action_left, action_right = st.columns(2)
 with action_left:
     if st.button("＋ New chat", use_container_width=True):
@@ -66,15 +77,6 @@ with action_right:
         load_machines.clear()
         st.success("Fresh InPost data will be loaded on your next question.")
 
-
-for key, default in {
-    "chat_messages": [],
-    "pending_follow_up": None,
-    "user_location": None,
-    "location_source": None,
-}.items():
-    if key not in st.session_state:
-        st.session_state[key] = default
 
 # Location tools are visible on the page; no hidden or sliding panel.
 st.markdown("""
