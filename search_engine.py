@@ -138,6 +138,16 @@ def answer_with_instructions(frame, instruction):
             "message": f"I couldn't find any matching locker records for {detail}. The InPost API may not identify every host retailer."
         }
 
+    # A retailer availability question should be answered directly and can offer
+    # an optional address follow-up, even if the model loosely classified it.
+    if retailer and intent != "list":
+        address_columns = [column for column in DISPLAY_COLUMNS if column in subset.columns]
+        return {
+            "message": f"Yes — I found {len(subset)} {retailer} locker record(s){where} in the InPost data. Would you like the full address(es)?",
+            "follow_up": "full_addresses",
+            "follow_up_data": subset[address_columns].fillna("").to_dict(orient="records")
+        }
+
     if intent == "list":
         return {
             "message": f"I found {len(subset)} matching locker record(s){where}. I've prepared the location report for you to download.",
