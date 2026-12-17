@@ -270,7 +270,28 @@ def machines_to_frame(records):
 
             functions = str(functions)
 
-        # Preserve descriptive text from the complete API record. Retailer or\n        # site names may be nested in location metadata rather than item["name"].\n        searchable_parts = []\n\n        def collect_text(value):\n            if isinstance(value, dict):\n                for nested_value in value.values():\n                    collect_text(nested_value)\n            elif isinstance(value, list):\n                for nested_value in value:\n                    collect_text(nested_value)\n            elif isinstance(value, str) and value.strip():\n                searchable_parts.append(value.strip())\n\n        collect_text(item)\n        search_text = " | ".join(dict.fromkeys(searchable_parts))\n\n        rows.append({\n\n            "Search_Text": search_text,\n\n            "Locker_ID": item.get("id"),
+        # Preserve descriptive text from the complete API record. Retailer or
+        # site names may be nested in location metadata rather than item["name"].
+        searchable_parts = []
+
+        def collect_text(value):
+            if isinstance(value, dict):
+                for nested_value in value.values():
+                    collect_text(nested_value)
+            elif isinstance(value, list):
+                for nested_value in value:
+                    collect_text(nested_value)
+            elif isinstance(value, str) and value.strip():
+                searchable_parts.append(value.strip())
+
+        collect_text(item)
+        search_text = " | ".join(dict.fromkeys(searchable_parts))
+
+        rows.append({
+
+            "Search_Text": search_text,
+
+            "Locker_ID": item.get("id"),
 
             "Name": item.get("name"),
 
@@ -302,7 +323,9 @@ def machines_to_frame(records):
 
     # Ensure expected columns always exist.
     expected_columns = [
-        "Search_Text",\n        "Locker_ID",\n        "Name",
+        "Search_Text",
+        "Locker_ID",
+        "Name",
         "Street",
         "Building",
         "Town_City",
